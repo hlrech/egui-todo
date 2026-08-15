@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use eframe::egui::{self, Ui};
+use eframe::egui::{self, Theme, Ui};
 
 use crate::state::AppState;
 
@@ -8,9 +8,20 @@ pub fn show(ui: &mut egui::Ui, state: &mut AppState) {
         ui.heading("todo");
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("add").clicked() {
+            if ui.button("add").on_hover_text("ctrl+n").clicked() {
                 state.open_new_todo_modal();
             }
+            ui.menu_button("options", |ui| {
+                if ui.button("save").on_hover_text("ctrl+s").clicked() {
+                    save_state(state);
+                }
+                if ui.button("change theme").on_hover_text("ctrl+t").clicked() {
+                    toggle_theme(ui.ctx());
+                }
+                if ui.button("toggle hide finished").on_hover_text("ctrl+h").clicked() {
+                    toggle_hide_finished(state);
+                }
+            });
         });
     });
 
@@ -98,4 +109,21 @@ fn create_todo(state: &mut AppState, ui: &mut egui::Ui) {
         state.add_todo(description);
         ui.close();
     }
+}
+
+fn toggle_theme(ctx: &egui::Context) {
+    let new_theme = match ctx.theme() {
+        Theme::Dark => Theme::Light,
+        Theme::Light => Theme::Dark,
+    };
+
+    ctx.set_theme(new_theme);
+}
+
+fn toggle_hide_finished(state: &mut AppState) {
+    state.is_hide_finished = !state.is_hide_finished;
+}
+
+fn save_state(state: &mut AppState) {
+    crate::storage::save(state);
 }

@@ -3,7 +3,7 @@ use eframe::egui::{self, CentralPanel, Theme};
 use crate::{
     state::AppState,
     storage, style,
-    ui::{menu, todo},
+    ui::todo,
 };
 
 pub struct MyApp {
@@ -60,8 +60,6 @@ impl MyApp {
 impl eframe::App for MyApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.handle_shortcuts(ui);
-
-        menu::show(ui, &mut self.state);
 
         let was_saved = self.state.is_saved;
 
