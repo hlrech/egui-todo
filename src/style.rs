@@ -37,5 +37,5 @@ fn custom_style(style: &mut Style) {
     visuals.widgets.open.corner_radius = CornerRadius::ZERO;
     visuals.menu_corner_radius = CornerRadius::ZERO;
 
-    style.spacing.button_padding = vec2(10.0, 2.5);
+    style.spacing.button_padding = vec2(10., 1.);
 }

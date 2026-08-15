@@ -33,6 +33,8 @@ impl MyApp {
 
 
     fn handle_shortcuts(&mut self, ui: &mut egui::Ui) {
+
+        // top bar
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::N)) {
             self.state.open_new_todo_modal();
         }
@@ -53,6 +55,27 @@ impl MyApp {
             };
 
             ui.ctx().set_theme(new_theme);
+        }
+
+        if self.state.new_todo_modal_open || self.state.delete_modal_open {
+            return;
+        }
+
+        // todo list
+        if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
+            self.state.goto_prev_todo();
+        }
+
+        if ui.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
+            self.state.goto_next_todo();
+        }
+        
+        if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            self.state.check_todo();
+        }
+        
+        if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D)) {
+            self.state.open_delete_modal(None);
         }
     }
 }

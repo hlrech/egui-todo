@@ -8,10 +8,16 @@ pub struct AppState {
     pub todos: Vec<Todo>,
 
     #[serde(skip)]
+    pub selected_todo_index: Option<usize>,
+
+    #[serde(skip)]
     pub new_todo_modal_open: bool,
 
     #[serde(skip)]
     pub new_todo_description: String,
+
+    #[serde(skip)]
+    pub delete_modal_open: bool,
 
     #[serde(skip)]
     pub is_saved: bool,
@@ -24,8 +30,10 @@ impl Default for AppState {
     fn default() -> Self {
         Self {
             todos: Vec::new(),
+            selected_todo_index: None,
             new_todo_modal_open: false,
             new_todo_description: String::new(),
+            delete_modal_open: false,
             is_saved: true,
             is_hide_finished: false,
         }
@@ -57,9 +65,69 @@ impl AppState {
         self.new_todo_modal_open = true;
     }
 
+    pub fn open_delete_modal(&mut self, force_index: Option<usize>) {
+        self.delete_modal_open = true;
+        if let Some(force_index) = force_index {
+            self.selected_todo_index = Some(force_index);
+        }
+    }
     pub fn add_todo(&mut self, title: impl Into<String>) {
         self.todos.push(Todo::new(title));
         self.is_saved = false;
+    }
+
+    pub fn check_todo(&mut self) {
+        if let Some(index) = self.selected_todo_index {
+            if index < self.todos.len() {
+                self.todos[index].completed = !self.todos[index].completed;
+                self.is_saved = false;
+            }
+        }
+    }
+    
+    pub fn delete_todo(&mut self) {
+        if let Some(index) = self.selected_todo_index.take() {
+            if index < self.todos.len() {
+                self.todos.remove(index);
+                self.is_saved = false;
+            }
+        }
+    }
+
+    pub fn goto_next_todo(&mut self) {
+        if self.todos.len() == 0 {
+            self.selected_todo_index = None;
+        }
+
+        match self.selected_todo_index {
+            Some(index) => {
+                let next_index = (index + 1) % self.todos.len();
+                self.selected_todo_index = Some(next_index);
+            }
+            None => {
+                self.selected_todo_index = Some(0);
+            }
+        }
+    }
+
+    pub fn goto_prev_todo(&mut self) {
+        if self.todos.len() == 0 {
+            self.selected_todo_index = None;
+        }
+
+        match self.selected_todo_index {
+            Some(index) => {
+                let prev_index = if index == 0 {
+                    self.todos.len() - 1
+                } else {
+                    index - 1
+                };
+                self.selected_todo_index = Some(prev_index);
+            }
+            None => {
+                self.selected_todo_index = Some(self.todos.len() - 1);
+            }
+        }
     }
 
     pub fn todos_by_day(&self) -> HashMap<NaiveDate, Vec<usize>> {

@@ -14,8 +14,10 @@ pub fn load() -> AppState {
         Ok(contents) => match serde_json::from_str(&contents) {
             Ok(todos) => AppState {
                 todos,
+                selected_todo_index: None,
                 new_todo_modal_open: false,
                 new_todo_description: String::new(),
+                delete_modal_open: false,
                 is_saved: true,
                 is_hide_finished: false,
             },

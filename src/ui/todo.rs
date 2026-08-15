@@ -45,19 +45,52 @@ fn show_todos(ui: &mut Ui, state: &mut AppState) {
 
             ui.separator();
 
-            for index in &todos_by_day[&day] {
-                let todo = &mut state.todos[*index];
+            let mut to_delete: Option<usize> = None;
+            let mut newly_completed_changed = false;
 
-                ui.checkbox(&mut todo.completed, &todo.title)
-                    .clicked()
-                    .then(|| {
-                        state.is_saved = false;
-                    });
+            for &index in &todos_by_day[&day] {
+                if index >= state.todos.len() {
+                    continue; // stale index from a deletion earlier this frame/last frame
+                }
+
+                let mut completed = state.todos[index].completed;
+                let mut title = egui::RichText::new(&state.todos[index].title);
+
+                if state.selected_todo_index == Some(index) {
+                    title = title.strong();
+                }
+
+                ui.horizontal(|ui| {
+                    let cb = ui.checkbox(
+                        &mut completed,
+                        title,
+                    );
+                    
+                    if cb.clicked() {
+                        newly_completed_changed = true;
+                    }
+
+                    if cb.secondary_clicked() {
+                        to_delete = Some(index);
+                    }
+
+                    if cb.hovered() {
+                        state.selected_todo_index = Some(index);
+                    }
+                });
+
+                state.todos[index].completed = completed;
+            }
+
+            if let Some(index) = to_delete {
+                state.open_delete_modal(Some(index));
             }
         });
 
         ui.add_space(8.0);
     }
+
+    show_delete_modal(ui, state);
 }
 
 fn show_new_todo_modal(ui: &mut egui::Ui, state: &mut AppState) {
@@ -70,7 +103,7 @@ fn show_new_todo_modal(ui: &mut egui::Ui, state: &mut AppState) {
 
         ui.heading("new todo");
 
-        let response = ui.text_edit_singleline(&mut state.new_todo_description);
+        let response = ui.text_edit_multiline(&mut state.new_todo_description);
 
         ui.add_space(12.0);
 
@@ -85,7 +118,7 @@ fn show_new_todo_modal(ui: &mut egui::Ui, state: &mut AppState) {
         });
 
         // Enter = create
-        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        if ui.input(|i| i.key_pressed(egui::Key::Enter)) && !ui.input(|i| i.modifiers.shift) {
             create_todo(state, ui);
         }
 
@@ -99,6 +132,46 @@ fn show_new_todo_modal(ui: &mut egui::Ui, state: &mut AppState) {
 
     if modal.should_close() {
         state.new_todo_modal_open = false;
+    }
+}
+
+fn show_delete_modal(ui: &mut egui::Ui, state: &mut AppState) {
+    if !state.delete_modal_open {
+        return;
+    }
+
+    let modal = egui::Modal::new(egui::Id::new("delete_modal")).show(ui.ctx(), |ui| {
+        ui.set_width(300.0);
+
+        ui.heading("delete");
+
+        ui.label("are you sure?");
+
+        ui.add_space(12.0);
+
+        ui.horizontal(|ui| {
+            if ui.button("cancel").clicked() {
+                ui.close();
+            }
+
+            if ui.button("delete").clicked() {
+                state.delete_todo();
+                ui.close();
+            }
+        });
+
+        if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            state.delete_todo();
+            ui.close();
+        }
+
+        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            ui.close();
+        }
+    });
+
+    if modal.should_close() {
+        state.delete_modal_open = false;
     }
 }
 
