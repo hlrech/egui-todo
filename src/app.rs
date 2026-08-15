@@ -21,6 +21,17 @@ impl MyApp {
         }
     }
 
+    fn update_window_title(&self, ctx: &egui::Context) {
+        let title = if self.state.is_saved {
+            "todos"
+        } else {
+            "todos *"
+        };
+
+        ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.to_owned()));
+    }
+
+
     fn handle_shortcuts(&mut self, ui: &mut egui::Ui) {
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::N)) {
             self.state.open_new_todo_modal();
@@ -28,11 +39,7 @@ impl MyApp {
 
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) {
             crate::storage::save(&mut self.state);
-            if self.state.is_saved == false {
-                ui.ctx()
-                    .send_viewport_cmd(egui::ViewportCommand::Title("todos".to_owned()));
-            }
-            self.state.is_saved = true;
+            self.update_window_title(ui.ctx());
         }
 
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::H)) {
@@ -56,9 +63,15 @@ impl eframe::App for MyApp {
 
         menu::show(ui, &mut self.state);
 
+        let was_saved = self.state.is_saved;
+
         CentralPanel::default().show(ui, |ui| {
             todo::show(ui, &mut self.state);
         });
+
+        if was_saved != self.state.is_saved {
+            self.update_window_title(ui.ctx());
+        }
 
     }
 }

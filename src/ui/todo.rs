@@ -40,10 +40,6 @@ fn show_todos(ui: &mut Ui, state: &mut AppState) {
                 ui.checkbox(&mut todo.completed, &todo.title)
                     .clicked()
                     .then(|| {
-                        if state.is_saved == true {
-                            ui.ctx()
-                                .send_viewport_cmd(egui::ViewportCommand::Title("todos *".to_owned()));
-                        }
                         state.is_saved = false;
                     });
             }
