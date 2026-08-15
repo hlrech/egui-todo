@@ -4,6 +4,19 @@ use eframe::egui::{self, Theme, Ui};
 use crate::state::AppState;
 
 pub fn show(ui: &mut egui::Ui, state: &mut AppState) {
+    if !state.is_hide_menubar {
+        show_menu_bar(ui, state);
+    }
+
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        show_todos(ui, state);
+    });
+
+    show_new_todo_modal(ui, state);
+
+}
+
+fn show_menu_bar(ui: &mut egui::Ui, state: &mut AppState) {
     ui.horizontal(|ui| {
         ui.heading("todo");
 
@@ -18,19 +31,15 @@ pub fn show(ui: &mut egui::Ui, state: &mut AppState) {
                 if ui.button("change theme").on_hover_text("ctrl+t").clicked() {
                     toggle_theme(ui.ctx());
                 }
-                if ui.button("toggle hide finished").on_hover_text("ctrl+h").clicked() {
+                if ui.button("hide checked").on_hover_text("ctrl+c").clicked() {
                     toggle_hide_finished(state);
+                }
+                if ui.button("hide menubar").on_hover_text("ctrl+w").clicked() {
+                    toggle_hide_menubar(state);
                 }
             });
         });
     });
-
-    egui::ScrollArea::vertical().show(ui, |ui| {
-        show_todos(ui, state);
-    });
-
-    show_new_todo_modal(ui, state);
-
 }
 
 fn show_todos(ui: &mut Ui, state: &mut AppState) {
@@ -143,9 +152,7 @@ fn show_delete_modal(ui: &mut egui::Ui, state: &mut AppState) {
     let modal = egui::Modal::new(egui::Id::new("delete_modal")).show(ui.ctx(), |ui| {
         ui.set_width(300.0);
 
-        ui.heading("delete");
-
-        ui.label("are you sure?");
+        ui.heading(format!("delete todo '{}'", state.todos[state.selected_todo_index.unwrap_or(0)].title));
 
         ui.add_space(12.0);
 
@@ -154,7 +161,7 @@ fn show_delete_modal(ui: &mut egui::Ui, state: &mut AppState) {
                 ui.close();
             }
 
-            if ui.button("delete").clicked() {
+            if ui.button("confirm").clicked() {
                 state.delete_todo();
                 ui.close();
             }
@@ -195,6 +202,10 @@ fn toggle_theme(ctx: &egui::Context) {
 
 fn toggle_hide_finished(state: &mut AppState) {
     state.is_hide_finished = !state.is_hide_finished;
+}
+
+fn toggle_hide_menubar(state: &mut AppState) {
+    state.is_hide_menubar = !state.is_hide_menubar;
 }
 
 fn save_state(state: &mut AppState) {

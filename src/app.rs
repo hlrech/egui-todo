@@ -44,6 +44,10 @@ impl MyApp {
             self.update_window_title(ui.ctx());
         }
 
+        if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::W)) {
+            self.state.is_hide_menubar = !self.state.is_hide_menubar;
+        }
+
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::H)) {
             self.state.is_hide_finished = !self.state.is_hide_finished;
         }

@@ -24,6 +24,9 @@ pub struct AppState {
 
     #[serde(skip)]
     pub is_hide_finished: bool,
+
+    #[serde(skip)]
+    pub is_hide_menubar: bool,
 }
 
 impl Default for AppState {
@@ -36,6 +39,7 @@ impl Default for AppState {
             delete_modal_open: false,
             is_saved: true,
             is_hide_finished: false,
+            is_hide_menubar: false,
         }
     }
 }

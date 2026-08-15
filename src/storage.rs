@@ -20,6 +20,7 @@ pub fn load() -> AppState {
                 delete_modal_open: false,
                 is_saved: true,
                 is_hide_finished: false,
+                is_hide_menubar: false,
             },
             Err(error) => {
                 eprintln!("Failed to parse {TODOS_FILE}: {error}");
