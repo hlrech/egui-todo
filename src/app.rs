@@ -76,10 +76,12 @@ impl MyApp {
         
         if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             self.state.check_todo();
+            self.update_window_title(ui.ctx());
         }
         
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D)) {
             self.state.open_delete_modal(None);
+            self.update_window_title(ui.ctx());
         }
     }
 }

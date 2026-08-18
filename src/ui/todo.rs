@@ -87,12 +87,16 @@ fn show_todos(ui: &mut Ui, state: &mut AppState) {
                         state.selected_todo_index = Some(index);
                     }
                 });
-
+                    
                 state.todos[index].completed = completed;
             }
 
             if let Some(index) = to_delete {
                 state.open_delete_modal(Some(index));
+            }
+
+            if newly_completed_changed {
+                state.is_saved = false;
             }
         });
 

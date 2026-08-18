@@ -98,38 +98,58 @@ impl AppState {
         }
     }
 
+    fn visible_todo_indices(&self) -> Vec<usize> {
+        self.todos
+            .iter()
+            .enumerate()
+            .filter(|(_, todo)| !self.is_hide_finished || !todo.completed)
+            .map(|(index, _)| index)
+            .collect()
+    }
+
     pub fn goto_next_todo(&mut self) {
-        if self.todos.len() == 0 {
+        let visible = self.visible_todo_indices();
+
+        if visible.is_empty() {
             self.selected_todo_index = None;
+            return;
         }
 
         match self.selected_todo_index {
-            Some(index) => {
-                let next_index = (index + 1) % self.todos.len();
-                self.selected_todo_index = Some(next_index);
+            Some(current) => {
+                let pos = visible.iter().position(|&i| i == current);
+                let next_pos = match pos {
+                    Some(p) => (p + 1) % visible.len(),
+                    None => 0,
+                };
+                self.selected_todo_index = Some(visible[next_pos]);
             }
             None => {
-                self.selected_todo_index = Some(0);
+                self.selected_todo_index = Some(visible[0]);
             }
         }
     }
 
     pub fn goto_prev_todo(&mut self) {
-        if self.todos.len() == 0 {
+        let visible = self.visible_todo_indices();
+
+        if visible.is_empty() {
             self.selected_todo_index = None;
+            return;
         }
 
         match self.selected_todo_index {
-            Some(index) => {
-                let prev_index = if index == 0 {
-                    self.todos.len() - 1
-                } else {
-                    index - 1
+            Some(current) => {
+                let pos = visible.iter().position(|&i| i == current);
+                let prev_pos = match pos {
+                    Some(0) => visible.len() - 1,
+                    Some(p) => p - 1,
+                    None => visible.len() - 1,
                 };
-                self.selected_todo_index = Some(prev_index);
+                self.selected_todo_index = Some(visible[prev_pos]);
             }
             None => {
-                self.selected_todo_index = Some(self.todos.len() - 1);
+                self.selected_todo_index = Some(visible[visible.len() - 1]);
             }
         }
     }
