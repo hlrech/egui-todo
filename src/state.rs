@@ -20,6 +20,15 @@ pub struct AppState {
     pub delete_modal_open: bool,
 
     #[serde(skip)]
+    pub help_modal_open: bool,
+
+    #[serde(skip)]
+    pub rename_modal_open: bool,
+
+    #[serde(skip)]
+    pub rename_title: String,
+
+    #[serde(skip)]
     pub is_saved: bool,
 
     #[serde(skip)]
@@ -37,6 +46,9 @@ impl Default for AppState {
             new_todo_modal_open: false,
             new_todo_description: String::new(),
             delete_modal_open: false,
+            help_modal_open: false,
+            rename_modal_open: false,
+            rename_title: String::new(),
             is_saved: true,
             is_hide_finished: false,
             is_hide_menubar: false,
@@ -61,6 +73,11 @@ impl Todo {
             created_at: std::time::SystemTime::now(),
         }
     }
+
+    pub fn day(&self) -> NaiveDate {
+        let date: DateTime<Local> = self.created_at.into();
+        date.date_naive()
+    }
 }
 
 impl AppState {
@@ -69,12 +86,40 @@ impl AppState {
         self.new_todo_modal_open = true;
     }
 
+    fn has_valid_selection(&self) -> bool {
+        self.selected_todo_index
+            .is_some_and(|index| index < self.todos.len())
+    }
+
     pub fn open_delete_modal(&mut self, force_index: Option<usize>) {
-        self.delete_modal_open = true;
         if let Some(force_index) = force_index {
             self.selected_todo_index = Some(force_index);
         }
+        if self.has_valid_selection() {
+            self.delete_modal_open = true;
+        }
     }
+
+    pub fn open_rename_modal(&mut self, force_index: Option<usize>) {
+        if let Some(force_index) = force_index {
+            self.selected_todo_index = Some(force_index);
+        }
+        if let Some(index) = self.selected_todo_index.filter(|&i| i < self.todos.len()) {
+            self.rename_title = self.todos[index].title.clone();
+            self.rename_modal_open = true;
+        }
+    }
+
+    pub fn rename_todo(&mut self, title: impl Into<String>) {
+        if let Some(index) = self.selected_todo_index.filter(|&i| i < self.todos.len()) {
+            let title = title.into();
+            if self.todos[index].title != title {
+                self.todos[index].title = title;
+                self.is_saved = false;
+            }
+        }
+    }
+
     pub fn add_todo(&mut self, title: impl Into<String>) {
         self.todos.push(Todo::new(title));
         self.is_saved = false;
@@ -98,13 +143,21 @@ impl AppState {
         }
     }
 
+    /// Visible todo indices in the order they are drawn: newest day first,
+    /// and within a day in insertion order.
     fn visible_todo_indices(&self) -> Vec<usize> {
-        self.todos
+        let mut indices: Vec<usize> = self
+            .todos
             .iter()
             .enumerate()
             .filter(|(_, todo)| !self.is_hide_finished || !todo.completed)
             .map(|(index, _)| index)
-            .collect()
+            .collect();
+
+        // stable sort keeps insertion order within the same day
+        indices.sort_by_key(|&i| std::cmp::Reverse(self.todos[i].day()));
+
+        indices
     }
 
     pub fn goto_next_todo(&mut self) {
@@ -162,10 +215,7 @@ impl AppState {
                 continue;
             }
 
-            let date: DateTime<Local> = todo.created_at.into();
-            let day = date.date_naive();
-
-            todos_by_day.entry(day).or_insert_with(Vec::new).push(index);
+            todos_by_day.entry(todo.day()).or_insert_with(Vec::new).push(index);
         }
 
         todos_by_day

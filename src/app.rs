@@ -61,7 +61,24 @@ impl MyApp {
             ui.ctx().set_theme(new_theme);
         }
 
-        if self.state.new_todo_modal_open || self.state.delete_modal_open {
+        if self.state.new_todo_modal_open
+            || self.state.delete_modal_open
+            || self.state.rename_modal_open
+        {
+            return;
+        }
+
+        // help popup (match the typed character so it works on any keyboard layout)
+        let help_pressed = ui.input(|i| {
+            i.events
+                .iter()
+                .any(|e| matches!(e, egui::Event::Text(t) if t == "?"))
+        });
+        if help_pressed {
+            self.state.help_modal_open = !self.state.help_modal_open;
+        }
+
+        if self.state.help_modal_open {
             return;
         }
 
@@ -82,6 +99,10 @@ impl MyApp {
         if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D)) {
             self.state.open_delete_modal(None);
             self.update_window_title(ui.ctx());
+        }
+
+        if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::R)) {
+            self.state.open_rename_modal(None);
         }
     }
 }

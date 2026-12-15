@@ -34,6 +34,9 @@ fn main() -> eframe::Result {
 
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([350.0, 590.0])
+            // width: fits the 300px-wide modals plus their frame margins
+            // height: fits the keyboard shortcuts modal without clipping
+            .with_min_inner_size([340.0, 360.0])
             .with_icon(Arc::new(load_icon())),
 
         ..Default::default()
